@@ -1,0 +1,97 @@
+import java.io.*;
+import java.util.*;
+
+class Employee implements Serializable {
+    private int id;
+    private String name;
+    private double salary;
+
+    public Employee(int id, String name, double salary) {
+        this.id = id;
+        this.name = name;
+        this.salary = salary;
+    }
+
+    public int getId() { return id; }
+    public String getName() { return name; }
+    public double getSalary() { return salary; }
+
+    @Override
+    public String toString() {
+        return id + " | " + name + " | " + salary;
+    }
+}
+
+public class EmployeeDataProcessor {
+
+    public static void serializeEmployees(List<Employee> employees, String filename) {
+        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(filename))) {
+            oos.writeObject(employees);
+            System.out.println("✅ Employees serialized to " + filename);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static List<Employee> deserializeEmployees(String filename) {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(filename))) {
+            return (List<Employee>) ois.readObject();
+        } catch (IOException | ClassNotFoundException e) {
+            e.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
+
+    public static void writeProcessedData(String filename, List<Employee> employees) {
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter(filename))) {
+            for (Employee emp : employees) {
+                writer.write(emp.toString());
+                writer.newLine();
+            }
+            System.out.println("✅ Processed data written to " + filename);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public static void processEmployeeData(List<Employee> employees) {
+        System.out.println("\n=== Original Employee Data ===");
+        employees.forEach(System.out::println);
+
+        List<Double> salaries = new ArrayList<>();
+        for (Employee emp : employees) {
+            salaries.add(emp.getSalary());
+        }
+
+        double total = 0;
+        for (Double s : salaries) {
+            total += s;
+        }
+        double avgSalary = total / salaries.size();
+        System.out.println("\nAverage Salary: " + avgSalary);
+
+        List<Employee> topEarners = employees.stream()
+                .filter(e -> e.getSalary() > avgSalary)
+                .sorted(Comparator.comparing(Employee::getSalary).reversed())
+                .toList();
+
+        System.out.println("\n=== Top Earners (Above Average) ===");
+        topEarners.forEach(System.out::println);
+
+        writeProcessedData("processed_employees.txt", topEarners);
+    }
+
+    public static void main(String[] args) {
+        List<Employee> employees = Arrays.asList(
+                new Employee(101, "Abhay", 55000.0),
+                new Employee(102, "Priya", 72000.0),
+                new Employee(103, "Raj", 48000.0),
+                new Employee(104, "Neha", 80000.0)
+        );
+
+        String filename = "employees.ser";
+        serializeEmployees(employees, filename);
+        List<Employee> deserializedList = deserializeEmployees(filename);
+        processEmployeeData(deserializedList);
+    }
+}
